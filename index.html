@@ -3,50 +3,66 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NHOM 1 Ambulance Dashboard</title>
+  <title>NHOM 1 Ambulance Robot</title>
   <style>
     :root {
       color-scheme: dark;
       --bg: #071018;
-      --panel: #101b25;
-      --panel-2: #142332;
-      --line: #254159;
-      --text: #eef7ff;
-      --muted: #8fa6b8;
-      --red: #f4434a;
-      --cyan: #39d5ff;
-      --green: #42e58d;
+      --ink: #f4f9ff;
+      --muted: #99b0c2;
+      --line: #264358;
+      --panel: #0f1c27;
+      --panel-2: #152737;
+      --red: #ff4b55;
+      --cyan: #35d9ff;
+      --green: #3ee68b;
       --yellow: #ffd166;
+      --shadow: rgba(0, 0, 0, 0.42);
     }
 
     * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+    }
 
     body {
       margin: 0;
       min-height: 100vh;
       font-family: Arial, Helvetica, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      background:
+        linear-gradient(180deg, rgba(7, 16, 24, 0.8), #071018 42%),
+        radial-gradient(circle at 18% 8%, rgba(255, 75, 85, 0.2), transparent 26%),
+        radial-gradient(circle at 88% 10%, rgba(53, 217, 255, 0.18), transparent 24%),
+        var(--bg);
+      color: var(--ink);
+      overflow-x: hidden;
     }
 
-    .shell {
-      display: grid;
-      grid-template-columns: 260px minmax(0, 1fr);
-      min-height: 100vh;
+    a {
+      color: inherit;
+      text-decoration: none;
     }
 
-    aside {
-      border-right: 1px solid var(--line);
-      background: #08131d;
-      padding: 24px 18px;
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 16px clamp(18px, 5vw, 72px);
+      border-bottom: 1px solid rgba(38, 67, 88, 0.74);
+      background: rgba(7, 16, 24, 0.82);
+      backdrop-filter: blur(18px);
     }
 
     .brand {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding-bottom: 24px;
-      border-bottom: 1px solid var(--line);
+      min-width: 220px;
     }
 
     .badge {
@@ -58,250 +74,553 @@
       border-radius: 8px;
       color: var(--red);
       font-weight: 800;
+      box-shadow: 0 0 24px rgba(255, 75, 85, 0.16);
     }
 
-    h1, h2, p { margin: 0; }
-
-    h1 {
-      font-size: 18px;
-      letter-spacing: 0;
+    h1, h2, h3, p {
+      margin: 0;
     }
 
-    .brand p, .muted {
+    .brand strong {
+      display: block;
+      font-size: 17px;
+      line-height: 1.15;
+    }
+
+    .brand span,
+    .muted {
       color: var(--muted);
-      font-size: 13px;
-      line-height: 1.5;
+      font-size: 14px;
+      line-height: 1.55;
     }
 
-    nav {
-      display: grid;
-      gap: 8px;
-      margin-top: 24px;
-    }
-
-    nav button, .control button {
-      min-height: 42px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: transparent;
-      color: var(--text);
-      font: inherit;
-      cursor: pointer;
-    }
-
-    nav button {
-      text-align: left;
-      padding: 10px 12px;
-    }
-
-    nav button.active {
-      border-color: var(--red);
-      background: rgba(244, 67, 74, 0.14);
-      color: #fff;
-    }
-
-    main {
-      display: grid;
-      grid-template-rows: auto 1fr;
-      min-width: 0;
-    }
-
-    header {
+    .nav {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 20px 28px;
-      border-bottom: 1px solid var(--line);
-      background: #0a1520;
-    }
-
-    header h2 {
-      font-size: 24px;
-    }
-
-    .status {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
       justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    .pill {
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      padding: 8px 12px;
-      color: var(--muted);
-      font-size: 13px;
-      white-space: nowrap;
-    }
-
-    .pill.good { color: var(--green); border-color: rgba(66, 229, 141, 0.45); }
-    .pill.warn { color: var(--yellow); border-color: rgba(255, 209, 102, 0.45); }
-
-    .content {
-      display: grid;
-      grid-template-columns: minmax(280px, 1fr) minmax(320px, 420px);
-      gap: 20px;
-      padding: 24px 28px;
-      min-width: 0;
-    }
-
-    .panel {
+    .nav a,
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
       border: 1px solid var(--line);
       border-radius: 8px;
-      background: var(--panel);
-      overflow: hidden;
+      padding: 9px 13px;
+      background: rgba(15, 28, 39, 0.72);
+      color: var(--ink);
+      font-size: 14px;
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
     }
 
-    .panel h3 {
-      margin: 0;
-      padding: 16px 18px;
-      border-bottom: 1px solid var(--line);
-      font-size: 16px;
+    .nav a:hover,
+    .button:hover {
+      transform: translateY(-2px);
+      border-color: var(--cyan);
+      background: rgba(53, 217, 255, 0.1);
+    }
+
+    .button.primary {
+      border-color: rgba(255, 75, 85, 0.78);
+      background: rgba(255, 75, 85, 0.14);
     }
 
     .hero {
+      position: relative;
       display: grid;
-      place-items: center;
-      min-height: 430px;
-      padding: 24px;
-      background: radial-gradient(circle at 50% 30%, #193149 0, #0d1823 48%, #071018 100%);
+      grid-template-columns: minmax(280px, 0.82fr) minmax(340px, 1.18fr);
+      gap: clamp(22px, 4vw, 56px);
+      align-items: center;
+      min-height: calc(100vh - 78px);
+      padding: clamp(34px, 6vw, 78px) clamp(18px, 5vw, 72px) 34px;
     }
 
-    .hero img {
-      width: min(78%, 620px);
-      max-height: 300px;
+    .hero-copy {
+      animation: rise 700ms ease both;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 34px;
+      border: 1px solid rgba(62, 230, 139, 0.45);
+      border-radius: 999px;
+      padding: 7px 12px;
+      color: var(--green);
+      font-size: 13px;
+      background: rgba(62, 230, 139, 0.08);
+    }
+
+    .pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 0 rgba(62, 230, 139, 0.55);
+      animation: pulse 1.6s infinite;
+    }
+
+    h1 {
+      max-width: 720px;
+      margin-top: 18px;
+      font-size: clamp(42px, 7vw, 88px);
+      line-height: 0.94;
+      letter-spacing: 0;
+    }
+
+    .lead {
+      max-width: 620px;
+      margin-top: 20px;
+      color: #b7c9d8;
+      font-size: clamp(16px, 2vw, 20px);
+      line-height: 1.65;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 28px;
+    }
+
+    .hero-stage {
+      position: relative;
+      min-height: 520px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background:
+        linear-gradient(180deg, rgba(21, 39, 55, 0.65), rgba(7, 16, 24, 0.92)),
+        radial-gradient(circle at 48% 38%, rgba(53, 217, 255, 0.17), transparent 32%);
+      box-shadow: 0 28px 80px var(--shadow);
+      animation: floatIn 900ms ease both;
+    }
+
+    .road {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 34%;
+      background:
+        repeating-linear-gradient(90deg, transparent 0 74px, rgba(255, 255, 255, 0.16) 74px 126px, transparent 126px 190px),
+        linear-gradient(180deg, rgba(7, 16, 24, 0), #050a0f 62%);
+      opacity: 0.9;
+      transform: skewY(-4deg);
+      transform-origin: right bottom;
+    }
+
+    .scanner {
+      position: absolute;
+      inset: 9% 8% auto;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(53, 217, 255, 0.8), transparent);
+      animation: scan 2.8s ease-in-out infinite;
+    }
+
+    .ambulance {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: min(72%, 660px);
+      max-height: 340px;
       object-fit: contain;
-      filter: drop-shadow(0 24px 34px rgba(0, 0, 0, 0.42));
+      filter: drop-shadow(0 28px 30px rgba(0, 0, 0, 0.55));
+      transform: translate(-50%, -48%);
+      animation: drive 4.6s ease-in-out infinite;
     }
 
-    .metrics {
+    .light {
+      position: absolute;
+      top: 34%;
+      width: 90px;
+      height: 28px;
+      border-radius: 50%;
+      filter: blur(12px);
+      opacity: 0;
+      animation: flash 900ms linear infinite;
+    }
+
+    .light.red { left: 31%; background: rgba(255, 75, 85, 0.85); }
+    .light.blue { right: 28%; background: rgba(53, 217, 255, 0.85); animation-delay: 450ms; }
+
+    .telemetry {
+      position: absolute;
+      left: 22px;
+      right: 22px;
+      bottom: 22px;
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
-      padding: 16px;
     }
 
-    .metric {
+    .tile,
+    .link-card,
+    .step,
+    .repo-panel {
       border: 1px solid var(--line);
       border-radius: 8px;
-      background: var(--panel-2);
-      padding: 14px;
-      min-height: 86px;
+      background: rgba(15, 28, 39, 0.86);
     }
 
-    .metric b {
+    .tile {
+      min-height: 76px;
+      padding: 13px;
+    }
+
+    .tile span,
+    .link-card span,
+    .step span {
       display: block;
-      font-size: 26px;
-      color: var(--cyan);
-      margin-top: 8px;
-    }
-
-    .control {
-      display: grid;
-      gap: 14px;
-      padding: 16px;
-    }
-
-    .pad {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      aspect-ratio: 1.35;
-    }
-
-    .pad button {
-      background: var(--panel-2);
-      font-size: 22px;
-      font-weight: 800;
-    }
-
-    .pad button:nth-child(2) { border-color: var(--cyan); color: var(--cyan); }
-    .pad button:nth-child(5) { border-color: var(--red); color: var(--red); }
-
-    .log {
-      display: grid;
-      gap: 10px;
-      padding: 16px;
       color: var(--muted);
       font-size: 13px;
-      line-height: 1.5;
+      line-height: 1.45;
     }
 
-    @media (max-width: 860px) {
-      .shell { grid-template-columns: 1fr; }
-      aside { border-right: 0; border-bottom: 1px solid var(--line); }
-      nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      header { align-items: flex-start; flex-direction: column; }
-      .content { grid-template-columns: 1fr; padding: 18px; }
-      .metrics { grid-template-columns: 1fr; }
+    .tile b {
+      display: block;
+      margin-top: 6px;
+      color: var(--cyan);
+      font-size: 24px;
+    }
+
+    .section {
+      padding: 48px clamp(18px, 5vw, 72px);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 18px;
+    }
+
+    .section h2 {
+      font-size: clamp(28px, 4vw, 46px);
+      line-height: 1;
+    }
+
+    .repo-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .link-card {
+      min-height: 154px;
+      padding: 18px;
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+
+    .link-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--cyan);
+      background: rgba(21, 39, 55, 0.96);
+    }
+
+    .link-card b {
+      display: block;
+      margin-bottom: 10px;
+      font-size: 18px;
+    }
+
+    .link-card small {
+      display: inline-flex;
+      margin-top: 18px;
+      color: var(--cyan);
+      font-size: 13px;
+    }
+
+    .showcase {
+      display: grid;
+      grid-template-columns: minmax(280px, 0.9fr) minmax(320px, 1.1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .repo-panel {
+      padding: 20px;
+      background:
+        linear-gradient(145deg, rgba(244, 75, 85, 0.12), transparent 42%),
+        rgba(15, 28, 39, 0.88);
+    }
+
+    .repo-panel h3 {
+      margin-bottom: 10px;
+      font-size: 24px;
+    }
+
+    .steps {
+      display: grid;
+      gap: 12px;
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 46px 1fr;
+      gap: 14px;
+      align-items: center;
+      min-height: 82px;
+      padding: 14px;
+    }
+
+    .num {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border: 1px solid rgba(53, 217, 255, 0.6);
+      border-radius: 8px;
+      color: var(--cyan);
+      font-weight: 800;
+      background: rgba(53, 217, 255, 0.08);
+    }
+
+    code {
+      display: block;
+      margin-top: 14px;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #071018;
+      color: #d8f5ff;
+      font: 14px Consolas, "Courier New", monospace;
+      white-space: nowrap;
+    }
+
+    footer {
+      padding: 28px clamp(18px, 5vw, 72px) 42px;
+      color: var(--muted);
+      border-top: 1px solid rgba(38, 67, 88, 0.68);
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes floatIn {
+      from { opacity: 0; transform: translateY(24px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes drive {
+      0%, 100% { transform: translate(-53%, -48%) rotate(-1.2deg); }
+      50% { transform: translate(-47%, -51%) rotate(1deg); }
+    }
+
+    @keyframes flash {
+      0%, 42%, 100% { opacity: 0; }
+      12%, 28% { opacity: 0.8; }
+    }
+
+    @keyframes scan {
+      0%, 100% { transform: translateY(0); opacity: 0.35; }
+      50% { transform: translateY(330px); opacity: 0.9; }
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(62, 230, 139, 0.55); }
+      70% { box-shadow: 0 0 0 12px rgba(62, 230, 139, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(62, 230, 139, 0); }
+    }
+
+    @media (max-width: 980px) {
+      .hero,
+      .showcase {
+        grid-template-columns: 1fr;
+      }
+
+      .hero {
+        min-height: auto;
+      }
+
+      .hero-stage {
+        min-height: 430px;
+      }
+
+      .repo-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 680px) {
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .nav {
+        justify-content: flex-start;
+      }
+
+      .repo-grid,
+      .telemetry {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-stage {
+        min-height: 520px;
+      }
+
+      .ambulance {
+        width: 92%;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <aside>
-      <div class="brand">
-        <div class="badge">A1</div>
-        <div>
-          <h1>NHOM 1 Ambulance</h1>
-          <p>Public GUI preview</p>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="NHOM 1 Ambulance home">
+      <span class="badge">A1</span>
+      <span>
+        <strong>NHOM 1 Ambulance</strong>
+        <span>KT_ROBOT public menu</span>
+      </span>
+    </a>
+    <nav class="nav" aria-label="Page menu">
+      <a href="#about">Intro</a>
+      <a href="#github">GitHub</a>
+      <a href="#run">Run GUI</a>
+      <a href="https://github.com/nxpn4131434/NHOM_1_AMBULANCE" target="_blank" rel="noreferrer">Repo</a>
+    </nav>
+  </header>
+
+  <main id="home">
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow"><span class="pulse"></span> Public GitHub Pages preview</span>
+        <h1>KT_ROBOT Ambulance Dashboard</h1>
+        <p class="lead">
+          A one-page animated introduction for the ambulance robot project: STM32 firmware,
+          PySide6 desktop GUI, serial telemetry, vehicle assets, and quick links into the repository.
+        </p>
+        <div class="actions">
+          <a class="button primary" href="#github">Open project parts</a>
+          <a class="button" href="#run">Desktop GUI command</a>
         </div>
       </div>
-      <nav aria-label="Dashboard pages">
-        <button class="active">Dashboard</button>
-        <button>Control</button>
-        <button>Reports</button>
-        <button>Settings</button>
-        <button>Logs</button>
-      </nav>
-    </aside>
 
-    <main>
-      <header>
+      <div class="hero-stage" aria-label="Animated ambulance dashboard preview">
+        <div class="scanner"></div>
+        <span class="light red"></span>
+        <span class="light blue"></span>
+        <img class="ambulance" src="gui/assets/ambulance.png" alt="Ambulance robot render">
+        <div class="road"></div>
+        <div class="telemetry">
+          <div class="tile"><span>Front distance</span><b>25 cm</b></div>
+          <div class="tile"><span>Back distance</span><b>40 cm</b></div>
+          <div class="tile"><span>Motor state</span><b style="color: var(--green)">PARK</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="about">
+      <div class="section-head">
         <div>
-          <h2>KT_ROBOT Ambulance Dashboard</h2>
-          <p class="muted">Static web preview for GitHub Pages. The full control app runs locally with PySide6.</p>
+          <h2>Project Menu</h2>
+          <p class="muted">This public page is a visual intro. Real robot control still runs locally as a desktop app.</p>
         </div>
-        <div class="status">
-          <span class="pill good">UI ready</span>
-          <span class="pill warn">Desktop control local only</span>
+      </div>
+      <div class="showcase">
+        <div class="repo-panel">
+          <h3>What is inside?</h3>
+          <p class="muted">
+            The repo contains the STM32F103 ambulance robot firmware, a PySide6 GUI for COM-port control,
+            telemetry managers, 3D vehicle assets, and this GitHub Pages landing page.
+          </p>
+          <code>py gui/main.py</code>
         </div>
-      </header>
+        <div class="steps">
+          <div class="step">
+            <span class="num">01</span>
+            <div><b>Firmware</b><span>Motor, ultrasonic, encoder, limit switch, LED and UART protocol code.</span></div>
+          </div>
+          <div class="step">
+            <span class="num">02</span>
+            <div><b>Desktop GUI</b><span>Ambulance dashboard built with PySide6, pyserial, pyqtgraph, OpenGL and STL assets.</span></div>
+          </div>
+          <div class="step">
+            <span class="num">03</span>
+            <div><b>Public Preview</b><span>Animated web menu for browsing the project from GitHub Pages.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
 
-      <section class="content">
-        <div class="panel">
-          <h3>Vehicle View</h3>
-          <div class="hero">
-            <img src="gui/assets/ambulance.png" alt="Ambulance robot preview">
-          </div>
-          <div class="metrics">
-            <div class="metric"><span class="muted">Front distance</span><b>25 cm</b></div>
-            <div class="metric"><span class="muted">Back distance</span><b>40 cm</b></div>
-            <div class="metric"><span class="muted">Motor</span><b style="color: var(--green)">PARK</b></div>
-          </div>
+    <section class="section" id="github">
+      <div class="section-head">
+        <div>
+          <h2>GitHub Links</h2>
+          <p class="muted">Jump straight into the important parts of the repository.</p>
         </div>
+      </div>
+      <div class="repo-grid">
+        <a class="link-card" href="https://github.com/nxpn4131434/NHOM_1_AMBULANCE/tree/main/gui" target="_blank" rel="noreferrer">
+          <b>GUI App</b>
+          <span>PySide6 dashboard source, serial manager, pages, widgets and requirements.</span>
+          <small>Open gui/</small>
+        </a>
+        <a class="link-card" href="https://github.com/nxpn4131434/NHOM_1_AMBULANCE/tree/main/Core" target="_blank" rel="noreferrer">
+          <b>STM32 Core</b>
+          <span>Main firmware source and headers generated for STM32F103.</span>
+          <small>Open Core/</small>
+        </a>
+        <a class="link-card" href="https://github.com/nxpn4131434/NHOM_1_AMBULANCE/tree/main/Drivers" target="_blank" rel="noreferrer">
+          <b>Drivers</b>
+          <span>CMSIS and STM32F1 HAL driver files used by the embedded project.</span>
+          <small>Open Drivers/</small>
+        </a>
+        <a class="link-card" href="https://github.com/nxpn4131434/NHOM_1_AMBULANCE/tree/main/gui/assets" target="_blank" rel="noreferrer">
+          <b>Assets</b>
+          <span>Ambulance image, STL parts, OBJ/MTL vehicle models and render test images.</span>
+          <small>Open assets/</small>
+        </a>
+        <a class="link-card" href="https://github.com/nxpn4131434/NHOM_1_AMBULANCE/blob/main/gui/README.md" target="_blank" rel="noreferrer">
+          <b>GUI README</b>
+          <span>Install dependencies, flash firmware, connect UART and launch the desktop dashboard.</span>
+          <small>Read README</small>
+        </a>
+        <a class="link-card" href="https://github.com/nxpn4131434/NHOM_1_AMBULANCE/blob/main/platformio.ini" target="_blank" rel="noreferrer">
+          <b>PlatformIO</b>
+          <span>Build configuration for the STM32 embedded side of the ambulance robot.</span>
+          <small>Open platformio.ini</small>
+        </a>
+        <a class="link-card" href="https://github.com/nxpn4131434/NHOM_1_AMBULANCE/tree/main/.github/workflows" target="_blank" rel="noreferrer">
+          <b>Pages Workflow</b>
+          <span>GitHub Actions workflow prepared for the static preview page.</span>
+          <small>Open workflows</small>
+        </a>
+        <a class="link-card" href="https://github.com/nxpn4131434/NHOM_1_AMBULANCE" target="_blank" rel="noreferrer">
+          <b>Full Repo</b>
+          <span>Browse all files, commit history, branches and repository settings.</span>
+          <small>Open repository</small>
+        </a>
+      </div>
+    </section>
 
-        <div class="panel">
-          <h3>Control Preview</h3>
-          <div class="control">
-            <div class="pad" aria-label="Control pad preview">
-              <span></span><button>W</button><span></span>
-              <button>A</button><button>STOP</button><button>D</button>
-              <span></span><button>S</button><span></span>
-            </div>
-            <button>Connect COM Port</button>
-            <button>Toggle Siren</button>
-          </div>
-          <div class="log">
-            <p>[READY] Dashboard preview loaded.</p>
-            <p>[INFO] Desktop app command: py gui/main.py</p>
-            <p>[UART] PING -> PONG simulated for web preview.</p>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
+    <section class="section" id="run">
+      <div class="repo-panel">
+        <h2>Run The Real GUI</h2>
+        <p class="muted">
+          GitHub Pages can show this public animated preview. Serial COM control needs the local desktop app.
+        </p>
+        <code>cd D:\KT_ROBOT
+py -m pip install -r gui\requirements.txt
+py gui\main.py</code>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    NHOM 1 Ambulance Robot - public preview page for GitHub Pages.
+  </footer>
 </body>
 </html>
