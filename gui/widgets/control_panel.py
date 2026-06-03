@@ -19,7 +19,7 @@ from theme import (C_BG_DARK, C_BG_CARD_S, C_BG_INPUT, C_BORDER, C_RED,
     make_glass_group)
 from serial_manager import SerialManager
 from protocol import (cmd_ping, cmd_motor, cmd_led_power, cmd_led_mode,
-    cmd_read_ultra, cmd_read_enc, cmd_read_limit, cmd_read_limit_raw,
+    cmd_read_ultra, cmd_read_enc, cmd_read_enc_raw, cmd_read_limit, cmd_read_limit_raw,
     cmd_read_all, cmd_rst_enc,
     parse_response)
 
@@ -177,6 +177,7 @@ class ControlPanelPage(QWidget):
         lay.setSpacing(6)
         self.btn_r_ultra = make_btn("📏 Ultrasonic")
         self.btn_r_enc = make_btn("🔄 Encoder")
+        self.btn_r_enc_raw = make_btn("RAW Encoder")
         self.btn_r_limit = make_btn("Limit")
         self.btn_r_limit_raw = make_btn("RAW Limit")
         self.btn_r_all = make_btn("Health Check")
@@ -184,11 +185,12 @@ class ControlPanelPage(QWidget):
         self.btn_ping = make_btn("📶 Ping MCU")
         lay.addWidget(self.btn_r_ultra, 0, 0)
         lay.addWidget(self.btn_r_enc, 0, 1)
-        lay.addWidget(self.btn_r_limit, 1, 0)
-        lay.addWidget(self.btn_r_limit_raw, 1, 1)
-        lay.addWidget(self.btn_r_all, 2, 0)
-        lay.addWidget(self.btn_rst_enc, 2, 1)
-        lay.addWidget(self.btn_ping, 3, 0)
+        lay.addWidget(self.btn_r_enc_raw, 1, 0)
+        lay.addWidget(self.btn_r_limit, 1, 1)
+        lay.addWidget(self.btn_r_limit_raw, 2, 0)
+        lay.addWidget(self.btn_r_all, 2, 1)
+        lay.addWidget(self.btn_rst_enc, 3, 0)
+        lay.addWidget(self.btn_ping, 3, 1)
         auto_lay = QHBoxLayout()
         self.auto_check = QCheckBox("Auto Monitor")
         self.auto_spin = QSpinBox()
@@ -281,6 +283,7 @@ class ControlPanelPage(QWidget):
         self.btn_emergency_mode.clicked.connect(self._toggle_emergency_mode)
         self.btn_r_ultra.clicked.connect(self._cycle_ultra_demo)
         self.btn_r_enc.clicked.connect(lambda: self._send_cmd(cmd_read_enc()))
+        self.btn_r_enc_raw.clicked.connect(lambda: self._send_cmd(cmd_read_enc_raw()))
         self.btn_r_limit.clicked.connect(lambda: self._send_cmd(cmd_read_limit()))
         self.btn_r_limit_raw.clicked.connect(lambda: self._send_cmd(cmd_read_limit_raw()))
         self.btn_r_all.clicked.connect(lambda: self._send_cmd(cmd_read_all()))

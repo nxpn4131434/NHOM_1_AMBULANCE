@@ -30,6 +30,9 @@ def cmd_read_ultra():
 def cmd_read_enc():
     return "READ ENC\n"
 
+def cmd_read_enc_raw():
+    return "READ ENC_RAW\n"
+
 def cmd_read_limit():
     return "READ LIMIT\n"
 
