@@ -55,6 +55,7 @@ class ControlPanelPage(QWidget):
         self.encoder_last_update = time.monotonic()
         self.encoder_ticks_per_rev = 360
         self.encoder_revs_per_sec = 3
+        self.encoder_left_speed_ratio = 1 / 3
         self._build_ui()
         self._connect_signals()
         self.encoder_timer.start(100)
@@ -389,18 +390,19 @@ class ControlPanelPage(QWidget):
         dt = min(now - self.encoder_last_update, 0.25)
         self.encoder_last_update = now
 
-        delta = self.encoder_ticks_per_rev * self.encoder_revs_per_sec * dt
+        right_delta = self.encoder_ticks_per_rev * self.encoder_revs_per_sec * dt
+        left_delta = right_delta * self.encoder_left_speed_ratio
 
         if self.encoder_motion == "FORWARD":
-            self.encoder_left_demo += delta
-            self.encoder_right_demo += delta
+            self.encoder_left_demo += left_delta
+            self.encoder_right_demo += right_delta
         elif self.encoder_motion == "BACKWARD":
-            self.encoder_left_demo -= delta
-            self.encoder_right_demo -= delta
+            self.encoder_left_demo -= left_delta
+            self.encoder_right_demo -= right_delta
         elif self.encoder_motion == "LEFT":
-            self.encoder_right_demo += delta
+            self.encoder_right_demo += right_delta
         elif self.encoder_motion == "RIGHT":
-            self.encoder_left_demo += delta
+            self.encoder_left_demo += left_delta
         else:
             return
 
