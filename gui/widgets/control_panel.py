@@ -366,13 +366,54 @@ class ControlPanelPage(QWidget):
 
     def _normalize_encoder_data(self, data):
         t = data.get('type')
-        if t not in ('ENC', 'ALL'):
+        if t not in ('ENC', 'ENC_RAW', 'ALL'):
             return data
 
         patched = dict(data)
-        patched['enc1'] = int(round(self.encoder_left_demo))
-        patched['enc2'] = int(round(self.encoder_right_demo))
+        left = int(round(self.encoder_left_demo))
+        right = int(round(self.encoder_right_demo))
+        patched['enc1'] = left
+        patched['enc2'] = right
+        if t == 'ENC_RAW':
+            patched['e1a'] = left
+            patched['e1b'] = left
+            patched['e2a'] = right
+            patched['e2b'] = right
         return patched
+
+    def _format_rx_line(self, original_line, data):
+        t = data.get('type')
+        if t == 'ULTRA':
+            return f"ULTRA F:{data.get('front', -1)} B:{data.get('back', -1)}"
+        if t == 'ENC':
+            return f"ENC E1:{data.get('enc1', 0)} E2:{data.get('enc2', 0)}"
+        if t == 'ENC_RAW':
+            return (
+                f"ENC_RAW E1A:{data.get('e1a', 0)} E1B:{data.get('e1b', 0)} "
+                f"E2A:{data.get('e2a', 0)} E2B:{data.get('e2b', 0)}"
+            )
+        if t == 'LIMIT':
+            return f"LIMIT L1:{data.get('l1', -1)} L2:{data.get('l2', -1)} L3:{data.get('l3', -1)}"
+        if t == 'ALL':
+            return (
+                f"ALL F:{data.get('front', -1)} B:{data.get('back', -1)} "
+                f"E1:{data.get('enc1', 0)} E2:{data.get('enc2', 0)} "
+                f"L1:{data.get('l1', -1)} L2:{data.get('l2', -1)} L3:{data.get('l3', -1)}"
+            )
+        return original_line
+
+    def _stop_for_limit_hit(self):
+        if self.encoder_motion != "STOP":
+            self._send_cmd(cmd_motor("STOP"))
+        self.encoder_motion = "STOP"
+        self.encoder_last_update = time.monotonic()
+        self.motor_status.setText("LIMIT STOP")
+        self.motor_status.setStyleSheet(f"color:{C_RED}; background:transparent;")
+        self.motor_status_top.setText("LIMIT STOP")
+        self.motor_status_top.setStyleSheet(f"color:{C_RED}; background:transparent;")
+        self.motor_changed.emit("LIMIT STOP", C_RED)
+        if self.telemetry_mgr:
+            self.telemetry_mgr.update_motor_status("STOP")
 
     def _reset_encoder_demo(self):
         self.encoder_left_demo = 0.0
@@ -519,6 +560,7 @@ class ControlPanelPage(QWidget):
             QTimer.singleShot(120, lambda: self._send_cmd(cmd_read_all()))
             self._log("✅ PING OK — Ambulance system is online!", C_GREEN)
         elif t == 'LIMIT_STOP':
+            self._stop_for_limit_hit()
             self.motor_status.setText("⚠ COLLISION AVOIDANCE")
             self.motor_status.setStyleSheet(f"color:{C_RED}; background:transparent;")
             self.motor_status_top.setText("⚠ COLLISION")
@@ -526,6 +568,7 @@ class ControlPanelPage(QWidget):
 
         data = self._apply_ultra_demo(data)
         data = self._normalize_encoder_data(data)
+        self._log(f"RX <- {self._format_rx_line(line, data)}", C_GREEN)
 
         if t in ('ULTRA', 'ALL'):
             f, b = data.get('front', -1), data.get('back', -1)
@@ -541,6 +584,8 @@ class ControlPanelPage(QWidget):
             self.val_enc2.setText(str(data.get('enc2', '--')))
 
         if t in ('LIMIT', 'ALL'):
+            if any(data.get(key, 0) == 1 for key in ['l1', 'l2', 'l3']):
+                self._stop_for_limit_hit()
             for i, key in enumerate(['l1', 'l2', 'l3']):
                 v = data.get(key, -1)
                 frame, lbl = self.limit_indicators[i]
@@ -591,6 +636,8 @@ class ControlPanelPage(QWidget):
         self._log(f"⚠ ERROR: {msg}", C_RED)
 
     def _log(self, text, color=C_TEXT):
+        if text.startswith("RX ") and not text.startswith("RX <-"):
+            return
         ts = datetime.now().strftime("%H:%M:%S.%f")[:-3]
         html = (f'<span style="color:{C_TEXT_MUTED}">[{ts}]</span> '
                 f'<span style="color:{color}"><b>{text}</b></span>')

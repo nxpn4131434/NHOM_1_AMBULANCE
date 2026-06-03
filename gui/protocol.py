@@ -89,6 +89,9 @@ def parse_response(line):
     if line.startswith("ULTRA "):
         return _parse_ultra(line[6:])
 
+    if line.startswith("ENC_RAW "):
+        return _parse_enc_raw(line[8:])
+
     if line.startswith("ENC "):
         return _parse_enc(line[4:])
 
@@ -133,6 +136,17 @@ def _parse_enc(text):
         'type': 'ENC',
         'enc1': _safe_int(kv.get('E1')),
         'enc2': _safe_int(kv.get('E2')),
+    }
+
+
+def _parse_enc_raw(text):
+    kv = _parse_kv(text)
+    return {
+        'type': 'ENC_RAW',
+        'e1a': _safe_int(kv.get('E1A')),
+        'e1b': _safe_int(kv.get('E1B')),
+        'e2a': _safe_int(kv.get('E2A')),
+        'e2b': _safe_int(kv.get('E2B')),
     }
 
 
