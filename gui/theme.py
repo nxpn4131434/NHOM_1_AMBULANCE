@@ -278,7 +278,7 @@ def make_btn(text, color=None, text_color=None, size=None, bold=True, radius=8, 
     if style_str:
         b.setStyleSheet(
             f"QPushButton{{{style_str}}} "
-            f"QPushButton:hover{{opacity:0.9; filter:brightness(1.15);}}"
+            f"QPushButton:hover{{opacity:0.9;}}"
         )
     return b
 

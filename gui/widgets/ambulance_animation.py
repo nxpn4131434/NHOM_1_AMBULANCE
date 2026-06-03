@@ -553,12 +553,16 @@ class AmbulanceAnimationWidget(QWidget):
     def set_vehicle_color(self, hex_color):
         rgba = _rgba_from_hex(hex_color)
         self._vehicle_color = rgba
-        for item, orig_colors, mask in self._body_meshes:
-            new_colors = orig_colors.copy()
-            new_colors[mask] = rgba
-            md = item.opts["meshdata"]
-            md.setFaceColors(new_colors)
-            item.meshDataChanged()
+        for mesh in self._body_meshes:
+            if isinstance(mesh, tuple):
+                item, orig_colors, mask = mesh
+                new_colors = orig_colors.copy()
+                new_colors[mask] = rgba
+                md = item.opts["meshdata"]
+                md.setFaceColors(new_colors)
+                item.meshDataChanged()
+            else:
+                set_mesh_item_color(mesh, rgba)
         self.view.update()
 
     def rotate_360(self):
