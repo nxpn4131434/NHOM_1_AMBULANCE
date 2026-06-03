@@ -69,6 +69,13 @@ volatile uint8_t limit1_pressed = 0;
 volatile uint8_t limit2_pressed = 0;
 volatile uint8_t limit3_pressed = 0;
 
+/*
+ * Limit switch polarity.
+ * 0 = active-high wiring/module: open reads LOW, pressed reads HIGH.
+ * 1 = active-low wiring/module: open reads HIGH, pressed reads LOW.
+ */
+#define LIMIT_ACTIVE_LOW 0
+
 /* UART command receive buffer */
 static char uart_rx_buf[128];
 static uint8_t uart_rx_idx = 0;
@@ -201,15 +208,18 @@ static void encoder_update(volatile int32_t *count,
   *prev_state = curr_state;
 }
 
+static uint8_t limit_pin_pressed(GPIO_PinState raw_state) {
+#if LIMIT_ACTIVE_LOW
+  return raw_state == GPIO_PIN_RESET;
+#else
+  return raw_state == GPIO_PIN_SET;
+#endif
+}
+
 static void update_limit_state(void) {
-  /*
-   * Pull-up logic:
-   * Not pressed = HIGH
-   * Pressed     = LOW
-   */
-  limit1_pressed = (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_15) == GPIO_PIN_RESET);
-  limit2_pressed = (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_0) == GPIO_PIN_RESET);
-  limit3_pressed = (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_1) == GPIO_PIN_RESET);
+  limit1_pressed = limit_pin_pressed(HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_15));
+  limit2_pressed = limit_pin_pressed(HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_0));
+  limit3_pressed = limit_pin_pressed(HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_1));
 }
 
 static void motor_stop(void) {
@@ -376,6 +386,20 @@ static void uart_process_command(char *cmd) {
     char msg[64];
     snprintf(msg, sizeof(msg), "LIMIT L1:%d L2:%d L3:%d\r\n",
              limit1_pressed, limit2_pressed, limit3_pressed);
+    uart_print(msg);
+    return;
+  }
+
+  if (strcmp(cmd, "READ LIMIT_RAW") == 0) {
+    uint8_t r1 = HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_15);
+    uint8_t r2 = HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_0);
+    uint8_t r3 = HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_1);
+    update_limit_state();
+    char msg[96];
+    snprintf(msg, sizeof(msg),
+             "LIMIT_RAW R1:%d R2:%d R3:%d L1:%d L2:%d L3:%d POL:%s\r\n",
+             r1, r2, r3, limit1_pressed, limit2_pressed, limit3_pressed,
+             LIMIT_ACTIVE_LOW ? "LOW" : "HIGH");
     uart_print(msg);
     return;
   }

@@ -33,6 +33,9 @@ def cmd_read_enc():
 def cmd_read_limit():
     return "READ LIMIT\n"
 
+def cmd_read_limit_raw():
+    return "READ LIMIT_RAW\n"
+
 def cmd_read_all():
     return "READ ALL\n"
 

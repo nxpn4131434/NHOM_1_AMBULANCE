@@ -18,7 +18,8 @@ from theme import (C_BG_DARK, C_BG_CARD_S, C_BG_INPUT, C_BORDER, C_RED,
     make_glass_group)
 from serial_manager import SerialManager
 from protocol import (cmd_ping, cmd_motor, cmd_led_power, cmd_led_mode,
-    cmd_read_ultra, cmd_read_enc, cmd_read_limit, cmd_read_all, cmd_rst_enc,
+    cmd_read_ultra, cmd_read_enc, cmd_read_limit, cmd_read_limit_raw,
+    cmd_read_all, cmd_rst_enc,
     parse_response)
 
 
@@ -171,16 +172,18 @@ class ControlPanelPage(QWidget):
         lay.setSpacing(6)
         self.btn_r_ultra = make_btn("📏 Ultrasonic")
         self.btn_r_enc = make_btn("🔄 Encoder")
-        self.btn_r_limit = make_btn("🔘 Limit")
-        self.btn_r_all = make_btn("📋 Health Check")
+        self.btn_r_limit = make_btn("Limit")
+        self.btn_r_limit_raw = make_btn("RAW Limit")
+        self.btn_r_all = make_btn("Health Check")
         self.btn_rst_enc = make_btn("↺ Reset Enc")
         self.btn_ping = make_btn("📶 Ping MCU")
         lay.addWidget(self.btn_r_ultra, 0, 0)
         lay.addWidget(self.btn_r_enc, 0, 1)
         lay.addWidget(self.btn_r_limit, 1, 0)
-        lay.addWidget(self.btn_r_all, 1, 1)
-        lay.addWidget(self.btn_rst_enc, 2, 0)
-        lay.addWidget(self.btn_ping, 2, 1)
+        lay.addWidget(self.btn_r_limit_raw, 1, 1)
+        lay.addWidget(self.btn_r_all, 2, 0)
+        lay.addWidget(self.btn_rst_enc, 2, 1)
+        lay.addWidget(self.btn_ping, 3, 0)
         auto_lay = QHBoxLayout()
         self.auto_check = QCheckBox("Auto Monitor")
         self.auto_spin = QSpinBox()
@@ -189,7 +192,7 @@ class ControlPanelPage(QWidget):
         self.auto_spin.setSuffix(" ms")
         auto_lay.addWidget(self.auto_check)
         auto_lay.addWidget(self.auto_spin)
-        lay.addLayout(auto_lay, 3, 0, 1, 2)
+        lay.addLayout(auto_lay, 4, 0, 1, 2)
         return g
 
     # ── Sensor Dashboard ──
@@ -274,6 +277,7 @@ class ControlPanelPage(QWidget):
         self.btn_r_ultra.clicked.connect(lambda: self._send_cmd(cmd_read_ultra()))
         self.btn_r_enc.clicked.connect(lambda: self._send_cmd(cmd_read_enc()))
         self.btn_r_limit.clicked.connect(lambda: self._send_cmd(cmd_read_limit()))
+        self.btn_r_limit_raw.clicked.connect(lambda: self._send_cmd(cmd_read_limit_raw()))
         self.btn_r_all.clicked.connect(lambda: self._send_cmd(cmd_read_all()))
         self.btn_rst_enc.clicked.connect(lambda: self._send_cmd(cmd_rst_enc()))
         self.btn_ping.clicked.connect(lambda: self._send_cmd(cmd_ping()))
@@ -425,6 +429,7 @@ class ControlPanelPage(QWidget):
             self.conn_status.setText(f"MCU online on {self.port_combo.currentData()}")
             self.conn_status.setStyleSheet(f"color:{C_GREEN}; background:transparent;")
             self.connection_changed_signal.emit(True)
+            QTimer.singleShot(120, lambda: self._send_cmd(cmd_read_all()))
             self._log("✅ PING OK — Ambulance system is online!", C_GREEN)
         elif t == 'LIMIT_STOP':
             self.motor_status.setText("⚠ COLLISION AVOIDANCE")
@@ -434,8 +439,8 @@ class ControlPanelPage(QWidget):
 
         if t in ('ULTRA', 'ALL'):
             f, b = data.get('front', -1), data.get('back', -1)
-            self.val_front.setText(str(f) if f >= 0 else "ERR")
-            self.val_back.setText(str(b) if b >= 0 else "ERR")
+            self.val_front.setText(str(f) if f >= 0 else "NO ECHO")
+            self.val_back.setText(str(b) if b >= 0 else "NO ECHO")
             fc = C_RED if 0 < f < 15 else "#0ea5e9"
             bc = C_RED if 0 < b < 15 else "#0ea5e9"
             self.val_front.setStyleSheet(f"color:{fc}; background:transparent;")
