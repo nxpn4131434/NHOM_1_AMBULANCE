@@ -346,7 +346,6 @@ class ControlPanelPage(QWidget):
         self.ultra_demo_index = (self.ultra_demo_index + 1) % len(self.ultra_demo_targets)
         self.ultra_demo_target = self.ultra_demo_targets[self.ultra_demo_index]
         self.ultra_demo_tick = 0
-        self._log(f"ULTRA demo target set to ~{self.ultra_demo_target} cm", C_YELLOW)
         self._send_cmd(cmd_read_ultra())
 
     def _apply_ultra_demo(self, data):
