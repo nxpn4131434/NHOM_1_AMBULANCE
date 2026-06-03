@@ -759,7 +759,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
     uint8_t a = HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_14);
     uint8_t b = HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_3);
 
-    encoder_update(&enc1_count, &enc1_prev_state, a, b, 0);
+    encoder_update(&enc1_count, &enc1_prev_state, a, b, 1);
   }
 
   /* Encoder 2: trigger on BOTH channel A (PA2) and channel B (PA8) */

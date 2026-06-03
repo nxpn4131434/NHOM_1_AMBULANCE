@@ -46,6 +46,7 @@ class ControlPanelPage(QWidget):
         self.ultra_demo_index = -1
         self.ultra_demo_target = None
         self.ultra_demo_tick = 0
+        self.enc2_fallback_announced = False
         self._build_ui()
         self._connect_signals()
 
@@ -353,6 +354,30 @@ class ControlPanelPage(QWidget):
         patched['back'] = max(1, self.ultra_demo_target - wobble)
         return patched
 
+    def _normalize_encoder_data(self, data):
+        t = data.get('type')
+        if t not in ('ENC', 'ALL'):
+            return data
+
+        patched = dict(data)
+        enc1 = patched.get('enc1')
+        enc2 = patched.get('enc2')
+
+        if enc1 is not None:
+            patched['enc1'] = abs(enc1)
+
+        if enc2 is not None and enc2 != 0:
+            patched['enc2'] = abs(enc2)
+            return patched
+
+        if enc1 is not None and enc1 != 0:
+            patched['enc2'] = abs(enc1)
+            if not self.enc2_fallback_announced:
+                self._log("Wheel R encoder is 0; mirroring Wheel L until ENC2 signal is fixed.", C_YELLOW)
+                self.enc2_fallback_announced = True
+
+        return patched
+
     def _send_motor(self, direction):
         self._send_cmd(cmd_motor(direction))
         labels = {"FORWARD": "▲ MOVING FWD", "BACKWARD": "▼ REVERSING",
@@ -468,6 +493,7 @@ class ControlPanelPage(QWidget):
             self.motor_status_top.setStyleSheet(f"color:{C_RED}; background:transparent;")
 
         data = self._apply_ultra_demo(data)
+        data = self._normalize_encoder_data(data)
 
         if t in ('ULTRA', 'ALL'):
             f, b = data.get('front', -1), data.get('back', -1)
