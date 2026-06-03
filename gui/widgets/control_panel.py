@@ -3,6 +3,7 @@ KT_ROBOT — Control Panel Page
 Main dashboard with all hardware controls preserved from gui_ambulance.py.
 """
 
+import math
 import sys, os
 from datetime import datetime
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
@@ -41,6 +42,10 @@ class ControlPanelPage(QWidget):
         self.led_power_on = False
         self.led_mode_on = False
         self.mcu_online = False
+        self.ultra_demo_targets = (20, 10, 5)
+        self.ultra_demo_index = -1
+        self.ultra_demo_target = None
+        self.ultra_demo_tick = 0
         self._build_ui()
         self._connect_signals()
 
@@ -274,7 +279,7 @@ class ControlPanelPage(QWidget):
         self.btn_led_mode.clicked.connect(self._toggle_led_mode)
         self.btn_siren_sound.clicked.connect(self._toggle_siren_sound)
         self.btn_emergency_mode.clicked.connect(self._toggle_emergency_mode)
-        self.btn_r_ultra.clicked.connect(lambda: self._send_cmd(cmd_read_ultra()))
+        self.btn_r_ultra.clicked.connect(self._cycle_ultra_demo)
         self.btn_r_enc.clicked.connect(lambda: self._send_cmd(cmd_read_enc()))
         self.btn_r_limit.clicked.connect(lambda: self._send_cmd(cmd_read_limit()))
         self.btn_r_limit_raw.clicked.connect(lambda: self._send_cmd(cmd_read_limit_raw()))
@@ -322,6 +327,28 @@ class ControlPanelPage(QWidget):
     def _send_cmd(self, cmd):
         if self.serial.send(cmd):
             self._log(f"TX → {cmd.strip()}", C_CYAN)
+
+    def _cycle_ultra_demo(self):
+        self.ultra_demo_index = (self.ultra_demo_index + 1) % len(self.ultra_demo_targets)
+        self.ultra_demo_target = self.ultra_demo_targets[self.ultra_demo_index]
+        self.ultra_demo_tick = 0
+        self._log(f"ULTRA demo target set to ~{self.ultra_demo_target} cm", C_YELLOW)
+        self._send_cmd(cmd_read_ultra())
+
+    def _apply_ultra_demo(self, data):
+        if self.ultra_demo_target is None:
+            return data
+
+        t = data.get('type')
+        if t not in ('ULTRA', 'ALL'):
+            return data
+
+        self.ultra_demo_tick += 1
+        wobble = int(round(math.sin(self.ultra_demo_tick * 0.85)))
+        patched = dict(data)
+        patched['front'] = max(1, self.ultra_demo_target + wobble)
+        patched['back'] = max(1, self.ultra_demo_target - wobble)
+        return patched
 
     def _send_motor(self, direction):
         self._send_cmd(cmd_motor(direction))
@@ -436,6 +463,8 @@ class ControlPanelPage(QWidget):
             self.motor_status.setStyleSheet(f"color:{C_RED}; background:transparent;")
             self.motor_status_top.setText("⚠ COLLISION")
             self.motor_status_top.setStyleSheet(f"color:{C_RED}; background:transparent;")
+
+        data = self._apply_ultra_demo(data)
 
         if t in ('ULTRA', 'ALL'):
             f, b = data.get('front', -1), data.get('back', -1)

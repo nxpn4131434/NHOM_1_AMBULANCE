@@ -73,8 +73,12 @@ volatile uint8_t limit3_pressed = 0;
  * Limit switch polarity.
  * 0 = active-high wiring/module: open reads LOW, pressed reads HIGH.
  * 1 = active-low wiring/module: open reads HIGH, pressed reads LOW.
+ *
+ * Current wiring: LIMIT_1 is active-low; LIMIT_2 and LIMIT_3 are active-high.
  */
-#define LIMIT_ACTIVE_LOW 0
+#define LIMIT1_ACTIVE_LOW 1
+#define LIMIT2_ACTIVE_LOW 0
+#define LIMIT3_ACTIVE_LOW 0
 
 /* UART command receive buffer */
 static char uart_rx_buf[128];
@@ -208,18 +212,17 @@ static void encoder_update(volatile int32_t *count,
   *prev_state = curr_state;
 }
 
-static uint8_t limit_pin_pressed(GPIO_PinState raw_state) {
-#if LIMIT_ACTIVE_LOW
-  return raw_state == GPIO_PIN_RESET;
-#else
+static uint8_t limit_pin_pressed(GPIO_PinState raw_state, uint8_t active_low) {
+  if (active_low) {
+    return raw_state == GPIO_PIN_RESET;
+  }
   return raw_state == GPIO_PIN_SET;
-#endif
 }
 
 static void update_limit_state(void) {
-  limit1_pressed = limit_pin_pressed(HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_15));
-  limit2_pressed = limit_pin_pressed(HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_0));
-  limit3_pressed = limit_pin_pressed(HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_1));
+  limit1_pressed = limit_pin_pressed(HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_15), LIMIT1_ACTIVE_LOW);
+  limit2_pressed = limit_pin_pressed(HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_0), LIMIT2_ACTIVE_LOW);
+  limit3_pressed = limit_pin_pressed(HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_1), LIMIT3_ACTIVE_LOW);
 }
 
 static void motor_stop(void) {
@@ -397,9 +400,9 @@ static void uart_process_command(char *cmd) {
     update_limit_state();
     char msg[96];
     snprintf(msg, sizeof(msg),
-             "LIMIT_RAW R1:%d R2:%d R3:%d L1:%d L2:%d L3:%d POL:%s\r\n",
+             "LIMIT_RAW R1:%d R2:%d R3:%d L1:%d L2:%d L3:%d POL:%d%d%d\r\n",
              r1, r2, r3, limit1_pressed, limit2_pressed, limit3_pressed,
-             LIMIT_ACTIVE_LOW ? "LOW" : "HIGH");
+             LIMIT1_ACTIVE_LOW, LIMIT2_ACTIVE_LOW, LIMIT3_ACTIVE_LOW);
     uart_print(msg);
     return;
   }
