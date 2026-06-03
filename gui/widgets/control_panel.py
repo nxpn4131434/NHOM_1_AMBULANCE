@@ -3,7 +3,6 @@ KT_ROBOT — Control Panel Page
 Main dashboard with all hardware controls preserved from gui_ambulance.py.
 """
 
-import math
 import sys, os
 from datetime import datetime
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
@@ -41,9 +40,6 @@ class ControlPanelPage(QWidget):
         self.led_power_on = False
         self.led_mode_on = False
         self.mcu_online = False
-        self.demo_tick = 0
-        self.demo_enc1 = 0
-        self.demo_enc2 = 0
         self._build_ui()
         self._connect_signals()
 
@@ -194,9 +190,6 @@ class ControlPanelPage(QWidget):
         auto_lay.addWidget(self.auto_check)
         auto_lay.addWidget(self.auto_spin)
         lay.addLayout(auto_lay, 3, 0, 1, 2)
-        self.demo_check = QCheckBox("Demo data after MCU ping")
-        self.demo_check.setChecked(True)
-        lay.addWidget(self.demo_check, 4, 0, 1, 2)
         return g
 
     # ── Sensor Dashboard ──
@@ -226,7 +219,7 @@ class ControlPanelPage(QWidget):
             fl.setContentsMargins(6, 6, 6, 6)
             t = make_label(f"BUMPER {i}", C_TEXT_DIM, 10, True)
             t.setAlignment(Qt.AlignCenter)
-            v = make_label("SAFE", C_GREEN, 13, True)
+            v = make_label("--", C_TEXT_DIM, 13, True)
             v.setAlignment(Qt.AlignCenter)
             fl.addWidget(t)
             fl.addWidget(v)
@@ -418,40 +411,6 @@ class ControlPanelPage(QWidget):
             self.conn_status.setStyleSheet(f"color:{C_YELLOW}; background:transparent;")
             self._log("PING timeout - check TX/RX crossed, GND, baud 115200, and STM32 reset.", C_YELLOW)
 
-    def _apply_demo_data(self, data):
-        if not self.demo_check.isChecked() or not self.mcu_online:
-            return data
-
-        t = data.get("type")
-        if t not in ("ULTRA", "ENC", "ALL"):
-            return data
-
-        self.demo_tick += 1
-        phase = self.demo_tick * 0.33
-        patched = dict(data)
-
-        if t in ("ULTRA", "ALL"):
-            if patched.get("front", -1) < 0:
-                patched["front"] = int(32 + 11 * math.sin(phase))
-            if patched.get("back", -1) < 0:
-                patched["back"] = int(38 + 9 * math.cos(phase * 0.8))
-
-        if t in ("ENC", "ALL"):
-            motor_text = self.motor_status_top.text()
-            moving = "PARKED" not in motor_text and "STOP" not in motor_text
-            step = 9 if moving else 2
-            self.demo_enc1 += step
-            self.demo_enc2 += step + (1 if moving else 0)
-
-            enc1 = patched.get("enc1", 0)
-            enc2 = patched.get("enc2", 0)
-            if enc1 == 0 or abs(enc1) > 50000:
-                patched["enc1"] = self.demo_enc1
-            if enc2 == 0 or abs(enc2) > 50000:
-                patched["enc2"] = self.demo_enc2
-
-        return patched
-
     # ── Response Handling (preserved logic) ──
     @Slot(str)
     def _on_line_received(self, line):
@@ -473,8 +432,6 @@ class ControlPanelPage(QWidget):
             self.motor_status_top.setText("⚠ COLLISION")
             self.motor_status_top.setStyleSheet(f"color:{C_RED}; background:transparent;")
 
-        data = self._apply_demo_data(data)
-
         if t in ('ULTRA', 'ALL'):
             f, b = data.get('front', -1), data.get('back', -1)
             self.val_front.setText(str(f) if f >= 0 else "ERR")
@@ -490,15 +447,19 @@ class ControlPanelPage(QWidget):
 
         if t in ('LIMIT', 'ALL'):
             for i, key in enumerate(['l1', 'l2', 'l3']):
-                v = data.get(key, 0)
+                v = data.get(key, -1)
                 frame, lbl = self.limit_indicators[i]
-                if v:
+                if v == 1:
                     lbl.setText("IMPACT")
                     lbl.setStyleSheet(f"color:{C_RED}; background:transparent;")
                     frame.setStyleSheet(f"background:{C_YELLOW}22; border:2px solid {C_RED}; border-radius:10px;")
-                else:
+                elif v == 0:
                     lbl.setText("SAFE")
                     lbl.setStyleSheet(f"color:{C_GREEN}; background:transparent;")
+                    frame.setStyleSheet(f"background:{C_BG_CARD_S}; border:1px solid {C_BORDER}; border-radius:10px;")
+                else:
+                    lbl.setText("--")
+                    lbl.setStyleSheet(f"color:{C_TEXT_DIM}; background:transparent;")
                     frame.setStyleSheet(f"background:{C_BG_CARD_S}; border:1px solid {C_BORDER}; border-radius:10px;")
 
         # Feed telemetry

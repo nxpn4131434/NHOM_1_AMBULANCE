@@ -18,9 +18,9 @@ class TelemetryRecord:
     rear_dist: int = -1
     enc_left: int = 0
     enc_right: int = 0
-    limit_1: int = 0
-    limit_2: int = 0
-    limit_3: int = 0
+    limit_1: int = -1
+    limit_2: int = -1
+    limit_3: int = -1
     motor_status: str = "PARKED"
     led_power: str = "OFF"
     siren_light: str = "OFF"
@@ -110,9 +110,15 @@ class TelemetryManager(QObject):
                 self._current.enc_right = e2
 
         if t in ('LIMIT', 'ALL'):
-            self._current.limit_1 = data.get('l1', 0)
-            self._current.limit_2 = data.get('l2', 0)
-            self._current.limit_3 = data.get('l3', 0)
+            l1 = data.get('l1', -1)
+            l2 = data.get('l2', -1)
+            l3 = data.get('l3', -1)
+            if l1 >= 0:
+                self._current.limit_1 = l1
+            if l2 >= 0:
+                self._current.limit_2 = l2
+            if l3 >= 0:
+                self._current.limit_3 = l3
 
         # Only append records if recording
         if not self._recording:
