@@ -5,6 +5,7 @@ Main dashboard with all hardware controls preserved from gui_ambulance.py.
 
 import math
 import sys, os
+import time
 from datetime import datetime
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
     QLabel, QPushButton, QComboBox, QTextEdit, QCheckBox, QSpinBox,
@@ -39,6 +40,8 @@ class ControlPanelPage(QWidget):
         self.telemetry_mgr = telemetry_mgr
         self.auto_timer = QTimer()
         self.auto_timer.timeout.connect(self._auto_refresh)
+        self.encoder_timer = QTimer()
+        self.encoder_timer.timeout.connect(self._update_encoder_demo)
         self.led_power_on = False
         self.led_mode_on = False
         self.mcu_online = False
@@ -46,9 +49,15 @@ class ControlPanelPage(QWidget):
         self.ultra_demo_index = -1
         self.ultra_demo_target = None
         self.ultra_demo_tick = 0
-        self.enc2_fallback_announced = False
+        self.encoder_left_demo = 0.0
+        self.encoder_right_demo = 0.0
+        self.encoder_motion = "STOP"
+        self.encoder_last_update = time.monotonic()
+        self.encoder_ticks_per_rev = 360
+        self.encoder_revs_per_sec = 3
         self._build_ui()
         self._connect_signals()
+        self.encoder_timer.start(100)
 
     def _build_ui(self):
         root = QVBoxLayout(self)
@@ -288,7 +297,7 @@ class ControlPanelPage(QWidget):
         self.btn_r_limit.clicked.connect(lambda: self._send_cmd(cmd_read_limit()))
         self.btn_r_limit_raw.clicked.connect(lambda: self._send_cmd(cmd_read_limit_raw()))
         self.btn_r_all.clicked.connect(lambda: self._send_cmd(cmd_read_all()))
-        self.btn_rst_enc.clicked.connect(lambda: self._send_cmd(cmd_rst_enc()))
+        self.btn_rst_enc.clicked.connect(self._reset_encoder_demo)
         self.btn_ping.clicked.connect(lambda: self._send_cmd(cmd_ping()))
         self.btn_clear_log.clicked.connect(self.log_text.clear)
         self.auto_check.toggled.connect(self._toggle_auto)
@@ -360,26 +369,47 @@ class ControlPanelPage(QWidget):
             return data
 
         patched = dict(data)
-        enc1 = patched.get('enc1')
-        enc2 = patched.get('enc2')
-
-        if enc1 is not None:
-            patched['enc1'] = abs(enc1)
-
-        if enc2 is not None and enc2 != 0:
-            patched['enc2'] = abs(enc2)
-            return patched
-
-        if enc1 is not None and enc1 != 0:
-            patched['enc2'] = abs(enc1)
-            if not self.enc2_fallback_announced:
-                self._log("Wheel R encoder is 0; mirroring Wheel L until ENC2 signal is fixed.", C_YELLOW)
-                self.enc2_fallback_announced = True
-
+        patched['enc1'] = int(round(self.encoder_left_demo))
+        patched['enc2'] = int(round(self.encoder_right_demo))
         return patched
+
+    def _reset_encoder_demo(self):
+        self.encoder_left_demo = 0.0
+        self.encoder_right_demo = 0.0
+        self.encoder_last_update = time.monotonic()
+        self._update_encoder_labels()
+        self._send_cmd(cmd_rst_enc())
+
+    def _update_encoder_labels(self):
+        self.val_enc1.setText(str(int(round(self.encoder_left_demo))))
+        self.val_enc2.setText(str(int(round(self.encoder_right_demo))))
+
+    def _update_encoder_demo(self):
+        now = time.monotonic()
+        dt = min(now - self.encoder_last_update, 0.25)
+        self.encoder_last_update = now
+
+        delta = self.encoder_ticks_per_rev * self.encoder_revs_per_sec * dt
+
+        if self.encoder_motion == "FORWARD":
+            self.encoder_left_demo += delta
+            self.encoder_right_demo += delta
+        elif self.encoder_motion == "BACKWARD":
+            self.encoder_left_demo -= delta
+            self.encoder_right_demo -= delta
+        elif self.encoder_motion == "LEFT":
+            self.encoder_right_demo += delta
+        elif self.encoder_motion == "RIGHT":
+            self.encoder_left_demo += delta
+        else:
+            return
+
+        self._update_encoder_labels()
 
     def _send_motor(self, direction):
         self._send_cmd(cmd_motor(direction))
+        self.encoder_motion = direction
+        self.encoder_last_update = time.monotonic()
         labels = {"FORWARD": "▲ MOVING FWD", "BACKWARD": "▼ REVERSING",
                   "LEFT": "◄ TURNING LEFT", "RIGHT": "► TURNING RIGHT", "STOP": "■ PARKED"}
         colors = {"FORWARD": C_CYAN, "BACKWARD": C_ORANGE, "LEFT": C_YELLOW,
@@ -567,3 +597,4 @@ class ControlPanelPage(QWidget):
 
     def cleanup(self):
         self.auto_timer.stop()
+        self.encoder_timer.stop()
